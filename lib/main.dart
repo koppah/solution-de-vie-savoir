@@ -97,9 +97,17 @@ class _HomePageState extends State<HomePage> {
               crossAxisSpacing: 14, mainAxisSpacing: 14, mainAxisExtent: 240),
             itemBuilder: (_, i) {
               final c = filtered[i];
-              return InkWell(borderRadius: BorderRadius.circular(18), onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => CoursePage(course: c, isDone: completed.contains(c.title),
-                  onComplete: () => setState(() => completed.add(c.title)))),
+              return InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () {
+                  Navigator.push(context, MaterialPageRoute(
+                    builder: (_) => CoursePage(
+                      course: c,
+                      isDone: completed.contains(c.title),
+                      onComplete: () => setState(() => completed.add(c.title)),
+                    ),
+                  ));
+                },
                 child: Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18),
                   border: Border.all(color: const Color(0xFFE6ECF2))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
