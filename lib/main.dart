@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -50,17 +51,20 @@ class HomePage extends StatefulWidget {
 }
 class _HomePageState extends State<HomePage> {
   String query = '';
+  final List<Course> allCourses = [...courses];
   @override void initState() { super.initState(); _loadProgress(); }
-  Future<void> _loadProgress() async { final p = await SharedPreferences.getInstance(); final saved = p.getStringList('savoir_completed') ?? []; if (mounted) setState(() { completed.addAll(saved); }); }
-  Future<void> _saveProgress() async { final p = await SharedPreferences.getInstance(); await p.setStringList('savoir_completed', completed.toList()); }
+  Future<void> _loadProgress() async { final p = await SharedPreferences.getInstance(); final saved = p.getStringList('savoir_completed') ?? []; final extra = p.getString('savoir_extra_courses'); if (extra != null) { try { final items = jsonDecode(extra) as List; allCourses.addAll(items.map((e) => Course(e['title'], e['category'], e['level'], e['duration'], e['description'], Icons.menu_book, (e['lessons'] as List).cast<String>()))); } catch (_) {} } if (mounted) setState(() { completed.addAll(saved); }); }
+  Future<void> _saveProgress() async { final p = await SharedPreferences.getInstance(); await p.setStringList('savoir_completed', completed.toList()); await p.setString('savoir_extra_courses', jsonEncode(allCourses.skip(courses.length).map((c) => {'title':c.title,'category':c.category,'level':c.level,'duration':c.duration,'description':c.description,'lessons':c.lessons}).toList())); }
+  Future<void> _addCourse() async { final title=TextEditingController(), category=TextEditingController(text:'Général'), description=TextEditingController(), lesson1=TextEditingController(), lesson2=TextEditingController(); final ok=await showDialog<bool>(context:context,builder:(d)=>AlertDialog(title:const Text('Ajouter un cours'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:title,decoration:const InputDecoration(labelText:'Titre')),TextField(controller:category,decoration:const InputDecoration(labelText:'Catégorie')),TextField(controller:description,decoration:const InputDecoration(labelText:'Description')),TextField(controller:lesson1,decoration:const InputDecoration(labelText:'Leçon 1')),TextField(controller:lesson2,decoration:const InputDecoration(labelText:'Leçon 2'))])),actions:[TextButton(onPressed:()=>Navigator.pop(d,false),child:const Text('Annuler')),FilledButton(onPressed:()=>Navigator.pop(d,true),child:const Text('Enregistrer'))])); if(ok==true && title.text.trim().isNotEmpty && lesson1.text.trim().isNotEmpty && lesson2.text.trim().isNotEmpty){setState(()=>allCourses.add(Course(title.text.trim(),category.text.trim(),'Débutant','À ton rythme',description.text.trim(),Icons.menu_book,[lesson1.text.trim(),lesson2.text.trim()])));await _saveProgress();} }
   final Set<String> completed = {};
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width > 760;
-    final filtered = courses.where((c) => ('${c.title} ${c.category} ${c.description}').toLowerCase().contains(query.toLowerCase())).toList();
+    final filtered = allCourses.where((c) => ('${c.title} ${c.category} ${c.description}').toLowerCase().contains(query.toLowerCase())).toList();
     return Scaffold(
       appBar: AppBar(
         actions: [
+          IconButton(tooltip: 'Ajouter un cours (local)', icon: const Icon(Icons.add_circle_outline), onPressed: _addCourse),
           IconButton(tooltip: 'Parcours', icon: const Icon(Icons.route), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PathwaysPage()))),
           IconButton(tooltip: 'Quiz', icon: const Icon(Icons.quiz), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuizPage()))),
           IconButton(tooltip: 'Assistant pédagogique', icon: const Icon(Icons.auto_awesome), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TutorPage()))),
@@ -90,7 +94,7 @@ class _HomePageState extends State<HomePage> {
           ),
           const SizedBox(height: 22),
           Wrap(spacing: 12, runSpacing: 12, children: [
-            _stat('5', 'Cours disponibles', Icons.menu_book),
+            _stat('${allCourses.length}', 'Cours disponibles', Icons.menu_book),
             _stat('100 %', 'Accès gratuit', Icons.volunteer_activism),
             _stat('${completed.length}', 'Cours terminés', Icons.verified),
           ]),
