@@ -22,6 +22,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Configure Flutter web platform
+        run: flutter create . --platforms web --project-name solution_de_vie_savoir
       - name: Install dependencies
         run: flutter pub get
       - name: Build web
