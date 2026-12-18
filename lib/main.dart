@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const SavoirApp());
@@ -142,7 +143,14 @@ class _HomePageState extends State<HomePage> {
             child: const Text('Le savoir doit être accessible à tous. Avance à ton rythme : chaque nouvelle compétence est un pas vers de nouvelles possibilités.',
               style: TextStyle(color: Colors.white, fontSize: 17, height: 1.5, fontWeight: FontWeight.w600))),
           const SizedBox(height: 24),
-          const Center(child: Text('© SOLUTION DE VIE – SAVOIR • Apprendre et évoluer.', style: TextStyle(color: Colors.black45, fontSize: 12))),
+          Column(children: [
+            const Center(child: Text('© SOLUTION DE VIE – SAVOIR • Apprendre et évoluer.', style: TextStyle(color: Colors.black45, fontSize: 12))),
+            const SizedBox(height: 8),
+            Wrap(alignment: WrapAlignment.center, children: [
+              const Text('Développé par ', style: TextStyle(color: Colors.black54, fontSize: 13)),
+              InkWell(onTap: () => launchUrl(Uri.parse('https://kopp17.github.io/juniordev/'), mode: LaunchMode.externalApplication), child: const Text('Junior Gnezale', style: TextStyle(color: green, fontSize: 13, fontWeight: FontWeight.bold, decoration: TextDecoration.underline))),
+            ]),
+          ]),
         ]),
       )),
     );
