@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const SavoirApp());
 
@@ -49,6 +50,9 @@ class HomePage extends StatefulWidget {
 }
 class _HomePageState extends State<HomePage> {
   String query = '';
+  @override void initState() { super.initState(); _loadProgress(); }
+  Future<void> _loadProgress() async { final p = await SharedPreferences.getInstance(); final saved = p.getStringList('savoir_completed') ?? []; if (mounted) setState(() { completed.addAll(saved); }); }
+  Future<void> _saveProgress() async { final p = await SharedPreferences.getInstance(); await p.setStringList('savoir_completed', completed.toList()); }
   final Set<String> completed = {};
   @override
   Widget build(BuildContext context) {
@@ -56,6 +60,11 @@ class _HomePageState extends State<HomePage> {
     final filtered = courses.where((c) => ('${c.title} ${c.category} ${c.description}').toLowerCase().contains(query.toLowerCase())).toList();
     return Scaffold(
       appBar: AppBar(
+        actions: [
+          IconButton(tooltip: 'Parcours', icon: const Icon(Icons.route), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PathwaysPage()))),
+          IconButton(tooltip: 'Quiz', icon: const Icon(Icons.quiz), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuizPage()))),
+          IconButton(tooltip: 'Assistant pédagogique', icon: const Icon(Icons.auto_awesome), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TutorPage()))),
+        ],
         title: const Row(children: [
           CircleAvatar(backgroundColor: green, child: Icon(Icons.lightbulb, color: Colors.white)),
           SizedBox(width: 10),
@@ -104,7 +113,7 @@ class _HomePageState extends State<HomePage> {
                     builder: (_) => CoursePage(
                       course: c,
                       isDone: completed.contains(c.title),
-                      onComplete: () => setState(() => completed.add(c.title)),
+                      onComplete: () { setState(() => completed.add(c.title)); _saveProgress(); },
                     ),
                   ));
                 },
@@ -201,4 +210,40 @@ class _CoursePageState extends State<CoursePage> {
       )),
     );
   }
+}
+
+
+class PathwaysPage extends StatelessWidget {
+  const PathwaysPage({super.key});
+  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Parcours d’apprentissage')), body: ListView(padding: const EdgeInsets.all(16), children: const [
+    Text('Choisis un domaine pour organiser ton apprentissage.', style: TextStyle(fontSize: 17)),
+    SizedBox(height: 12),
+    Card(child: ListTile(leading: Icon(Icons.computer), title: Text('Informatique'), subtitle: Text('Commence par les bases, les fichiers et Internet.'))),
+    Card(child: ListTile(leading: Icon(Icons.code), title: Text('Développement web'), subtitle: Text('Découvre le fonctionnement du Web, HTML et CSS.'))),
+    Card(child: ListTile(leading: Icon(Icons.auto_awesome), title: Text('Technologie et IA'), subtitle: Text('Comprends les usages et les limites de l’intelligence artificielle.'))),
+    Card(child: ListTile(leading: Icon(Icons.search), title: Text('Méthodes de recherche'), subtitle: Text('Apprends à comparer et vérifier les sources.'))),
+  ]));
+}
+
+class QuizPage extends StatefulWidget { const QuizPage({super.key}); @override State<QuizPage> createState() => _QuizPageState(); }
+class _QuizPageState extends State<QuizPage> {
+  final questions = const [
+    ['Quel langage structure une page web ?', 'CSS', 'HTML', 'SQL'],
+    ['Que faut-il vérifier avant de partager une information ?', 'La source', 'Seulement le titre', 'Le nombre de commentaires'],
+    ['Quelle pratique renforce la sécurité d’un compte ?', 'Partager son code', 'Réutiliser le même mot de passe', 'Activer la double authentification'],
+  ];
+  final answers = const [1, 0, 2]; int index = 0, score = 0; int? selected; bool finished = false;
+  @override Widget build(BuildContext context) {
+    if (finished) return Scaffold(appBar: AppBar(title: const Text('Résultat du quiz')), body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text('$score / ${questions.length}', style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold)), const Text('Quiz terminé !'), FilledButton(onPressed: () => setState(() { index=0; score=0; selected=null; finished=false; }), child: const Text('Recommencer'))])));
+    final q = questions[index];
+    return Scaffold(appBar: AppBar(title: const Text('Quiz général')), body: ListView(padding: const EdgeInsets.all(20), children: [Text('Question ${index+1} sur ${questions.length}'), const SizedBox(height: 14), Text(q[0], style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)), for (int i=1; i<=3; i++) Card(child: RadioListTile<int>(value:i-1, groupValue:selected, title:Text(q[i]), onChanged:selected==null ? (v)=>setState(()=>selected=v) : null)), FilledButton(onPressed:selected==null ? null : () { if(selected==answers[index]) score++; setState(() { if(index<questions.length-1) { index++; selected=null; } else { finished=true; } }); }, child: Text(index==questions.length-1 ? 'Voir le résultat' : 'Suivant'))]));
+  }
+}
+
+class TutorPage extends StatefulWidget { const TutorPage({super.key}); @override State<TutorPage> createState()=>_TutorPageState(); }
+class _TutorPageState extends State<TutorPage> {
+  final input=TextEditingController(); final messages=<String>['Bonjour ! Pose une question sur le numérique, le Web ou l’informatique.'];
+  String answer(String q) { final s=q.toLowerCase(); if(s.contains('html')) return 'HTML sert à structurer le contenu d’une page web.'; if(s.contains('css')) return 'CSS sert à mettre en forme une page : couleurs, polices et disposition.'; if(s.contains('mot de passe')) return 'Utilise un mot de passe long et unique et active la double authentification.'; if(s.contains('ia')) return 'Une IA peut aider à apprendre, mais ses réponses doivent être vérifiées.'; if(s.contains('internet')) return 'Internet est un réseau mondial ; le Web permet de consulter des pages avec un navigateur.'; return 'Découpe ta question en étapes, consulte une source fiable et essaie de reformuler avec tes propres mots. Cette aide est guidée et hors ligne : elle n’est pas encore connectée à une IA.'; }
+  void send(){final q=input.text.trim(); if(q.isEmpty)return; setState((){messages.add('Toi : '+q); messages.add('Assistant : '+answer(q)); input.clear();});}
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Assistant pédagogique')),body:Column(children:[const Padding(padding:EdgeInsets.all(10),child:Text('Assistant guidé hors ligne • Vérifie les informations importantes.')),Expanded(child:ListView(padding:const EdgeInsets.all(12),children:messages.map((m)=>Card(child:Padding(padding:const EdgeInsets.all(12),child:Text(m)))).toList())),SafeArea(child:Padding(padding:const EdgeInsets.all(10),child:Row(children:[Expanded(child:TextField(controller:input,onSubmitted:(_)=>send(),decoration:const InputDecoration(hintText:'Ta question...',border:OutlineInputBorder()))),IconButton(onPressed:send,icon:const Icon(Icons.send))]))) ]));
 }
